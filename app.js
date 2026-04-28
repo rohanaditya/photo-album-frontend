@@ -22,29 +22,43 @@ function displayResults(data) {
 function uploadPhoto() {
     var fileInput = document.getElementById("photoFile");
     var file = fileInput ? fileInput.files[0] : null;
+    var labels = document.getElementById("customLabels").value;
 
     if (!file) {
         alert("Please select a photo to upload.");
         return;
     }
 
-    // Change the button text to show it is "working"
-    var uploadButton = document.querySelector("button[onclick='uploadPhoto()']");
-    var originalText = uploadButton.innerText;
-    uploadButton.innerText = "Uploading...";
-    uploadButton.disabled = true;
+    var apigClient = apigClientFactory.newClient();
+    
+    var params = {
+        "filename": file.name,
+        "x-amz-meta-customlabels": labels,
+        "Content-Type": file.type,
+        "Accept": "*/*"
+    };
+    
+    var additionalParams = {
+        headers: {
+            "Content-Type": file.type
+        }
+    };
 
-    // Simulate a network delay of 3 seconds (3000 milliseconds)
-    setTimeout(function() {
-        alert("Upload successful!");
+    var reader = new FileReader();
+    
+    reader.onload = function(event) {
+        var body = event.target.result; 
         
-        // Reset the form
-        document.getElementById("photoFile").value = "";
-        document.getElementById("customLabels").value = "";
-        
-        // Reset the button
-        uploadButton.innerText = originalText;
-        uploadButton.disabled = false;
-        
-    }, 3000);
+        apigClient.photosFilenamePut(params, body, additionalParams)
+            .then(function(response) {
+                alert("Upload successful!");
+                document.getElementById("photoFile").value = "";
+                document.getElementById("customLabels").value = "";
+            })
+            .catch(function(error) {
+                alert("Upload failed. Check the browser console.");
+            });
+    };
+
+    reader.readAsArrayBuffer(file);
 }
